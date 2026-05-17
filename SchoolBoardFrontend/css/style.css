@@ -1,0 +1,48 @@
+/* Файл: css/style.css */
+body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    background-color: #f4f7f6; 
+    margin: 0; 
+    padding: 20px; 
+}
+h1 { 
+    text-align: center; 
+    color: #333; 
+    font-size: 3rem; 
+    margin-bottom: 20px; 
+    text-transform: uppercase; 
+}
+table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    background-color: white; 
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+    font-size: 1.8rem; 
+}
+th, td { 
+    padding: 18px; 
+    text-align: left; 
+    border-bottom: 1px solid #ddd; 
+}
+th { 
+    background-color: #0056b3; 
+    color: white; 
+    font-weight: bold; 
+}
+tr:nth-child(even) { 
+    background-color: #f8f9fa; 
+}
+.missing { 
+    color: #dc3545; 
+   
+}
+.substitute { 
+    color: #28a745; 
+    font-weight: bold; 
+}
+.no-data { 
+    text-align: center; 
+    font-size: 2.5rem; 
+    color: #28a745; 
+    margin-top: 100px; 
+}

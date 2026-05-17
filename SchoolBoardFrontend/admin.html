@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель адміністратора - Заміни</title>
+    <link rel="stylesheet" href="./css/admin.css">
+</head>
+<body>
+
+    <h1>Панель керування замінами</h1>
+
+    <!-- Форма для додавання/редагування -->
+    <div class="admin-card">
+        <h2 id="formTitle">Додати нову заміну</h2>
+       <form id="addForm">
+            <!-- Приховане поле для збереження ID при редагуванні -->
+            <input type="hidden" id="editId" value=""> 
+
+            <div class="form-group">
+                <input type="date" id="date" required title="Дата заміни">
+                <input type="number" id="lessonNumber" placeholder="Урок (1-8)" min="1" max="8" required>
+                <!-- Додали list="..." для зв'язку зі списками нижче -->
+                <input type="text" id="className" list="classesList" placeholder="Клас" autocomplete="off" required>
+                <input type="text" id="subjectName" list="subjectsList" placeholder="Предмет" autocomplete="off" required>
+            </div>
+            <div class="form-group">
+                <input type="text" id="missingTeacher" list="teachersList" placeholder="Хто відсутній (ПІБ)" autocomplete="off" required>
+                <input type="text" id="substituteTeacher" list="teachersList" placeholder="Хто замінює (ПІБ)" autocomplete="off" required>
+                <input type="text" id="room" list="roomsList" placeholder="Кабінет" autocomplete="off" required>
+            </div>
+            
+            <button type="submit" id="submitBtn" class="btn-add">➕ ДОДАТИ В БАЗУ</button>
+            <button type="button" id="cancelBtn" onclick="resetForm()" style="display: none; background-color: #6c757d; margin-top: 10px;" class="btn-add">❌ СКАСУВАТИ РЕДАГУВАННЯ</button>
+
+  <!-- ========================================== -->
+            <!-- БАЗИ ДАНИХ ДЛЯ ВИПАДАЮЧИХ СПИСКІВ          -->
+            <!-- ========================================== -->
+            <datalist id="classesList">
+                <option value="5-А"><option value="5-Б">
+                <option value="6-А"><option value="6-Б">
+                <option value="7-А"><option value="7-Б">
+                <option value="8-А"><option value="8-Б">
+                <option value="9-А"><option value="9-Б">
+                <option value="10-А"><option value="10-Б">
+                <option value="11-А"><option value="11-Б">
+            </datalist>
+
+            <datalist id="subjectsList">
+                <option value="Алгебра"><option value="Геометрія"><option value="Інформатика">
+                <option value="Фізика"><option value="Хімія"><option value="Біологія">
+                <option value="Українська мова"><option value="Українська література">
+                <option value="Англійська мова"><option value="Історія України">
+                <option value="Географія"><option value="Фізкультура"><option value="Захист України">
+                <option value="Зарубіжна література"><option value="Мистецтво"><option value="Трудове навчання">
+            </datalist>
+
+            <datalist id="teachersList">
+                <!-- Базові та нові додані вчителі -->
+                <option value="Іванов І.І."><option value="Петров П.П.">
+                <option value="Сидоров С.С."><option value="Коваленко О.М.">
+                <option value="Шевченко Т.Г."><option value="Бойко В.В.">
+                <option value="Мельник О.В."><option value="Ткаченко Н.І.">
+                <option value="Кравченко С.П."><option value="Лисенко М.М.">
+            </datalist>
+
+            <datalist id="roomsList">
+                <option value="Каб. 101"><option value="Каб. 102"><option value="Каб. 103">
+                <option value="Каб. 201"><option value="Каб. 202"><option value="Каб. 203">
+                <option value="Каб. 301"><option value="Каб. 302"><option value="Каб. 303"><option value="Каб. 304">
+                <option value="Спортзал"><option value="Актова зала">
+                <option value="Бібліотека"><option value="Майстерня">
+            </datalist>
+        </form>
+    </div>
+
+    <!-- Таблиця -->
+    <div class="admin-card">
+        <h2>Активні заміни (Керування)</h2>
+        <table id="adminTable">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Урок</th>
+                    <th>Клас</th>
+                    <th>Предмет</th>
+                    <th>Відсутній</th>
+                    <th>Заміна</th>
+                    <th>Кабінет</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Сюди будуть завантажуватися дані -->
+            </tbody>
+        </table>
+    </div>
+
+<script>
+        const API_URL = 'https://localhost:7041/api/substitutions'; // ПЕРЕВІР СВІЙ ПОРТ!
+        let allSubstitutions = []; 
+
+        // Запитуємо пароль відразу при вході
+        let adminPassword = prompt("🔒 Введіть пароль доступу до панелі адміністратора:");
+
+        // Цикл: поки введений пароль не співпадає з правильним
+        // УВАГА: Якщо в C# ти написав інший пароль, заміни "2026" на свій!
+        while (adminPassword !== "2026") {
+            if (adminPassword === null) {
+                // Якщо користувач злякався і натиснув "Скасувати" - кидаємо на головну сторінку
+                window.location.href = 'board.html';
+                break; // Зупиняємо цикл
+            }
+            // Якщо ввів неправильно - питаємо знову
+            adminPassword = prompt("❌ Невірний пароль!\n🔒 Спробуйте ще раз:");
+        }
+
+        // Завантаження даних у таблицю
+        async function loadAdminData() {
+            try {
+                const response = await fetch(API_URL);
+                allSubstitutions = await response.json(); 
+                const tbody = document.querySelector('#adminTable tbody');
+                tbody.innerHTML = '';
+
+                allSubstitutions.forEach(sub => {
+                    const dateObj = new Date(sub.date);
+                    const formattedDate = dateObj.toLocaleDateString('uk-UA');
+
+                    const row = `<tr>
+                        <td>${formattedDate}</td>
+                        <td>${sub.lessonNumber}</td>
+                        <td>${sub.className}</td>
+                        <td>${sub.subjectName}</td>
+                        <td>${sub.missingTeacher}</td>
+                        <td>${sub.substituteTeacher}</td>
+                        <td>${sub.room}</td>
+                        <td>
+                            <button class="btn-edit" onclick="startEdit(${sub.id})">✎ Редаг.</button>
+                            <button class="btn-delete" onclick="deleteSubstitution(${sub.id})">Видалити</button>
+                        </td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            } catch (error) {
+                console.error('Помилка завантаження:', error);
+            }
+        }
+
+        // Запуск режиму редагування (заповнення форми)
+        function startEdit(id) {
+            const sub = allSubstitutions.find(s => s.id === id);
+            if (!sub) return;
+
+            const dateObj = new Date(sub.date);
+            const yyyy = dateObj.getFullYear();
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+
+            document.getElementById('editId').value = sub.id;
+            document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+            document.getElementById('lessonNumber').value = sub.lessonNumber;
+            document.getElementById('className').value = sub.className;
+            document.getElementById('subjectName').value = sub.subjectName;
+            document.getElementById('missingTeacher').value = sub.missingTeacher;
+            document.getElementById('substituteTeacher').value = sub.substituteTeacher;
+            document.getElementById('room').value = sub.room;
+
+            document.getElementById('formTitle').innerText = 'Редагувати заміну';
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = '💾 ЗБЕРЕГТИ ЗМІНИ';
+            btn.style.backgroundColor = '#28a745';
+            document.getElementById('cancelBtn').style.display = 'block';
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Очищення форми та повернення у режим "Додавання"
+        function resetForm() {
+            document.getElementById('addForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('formTitle').innerText = 'Додати нову заміну';
+            
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = '➕ ДОДАТИ В БАЗУ';
+            btn.style.backgroundColor = '#0056b3';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+
+        // Відправка форми (Додавання АБО Оновлення)
+        document.getElementById('addForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editId').value;
+            const newSub = {
+                id: editId ? parseInt(editId) : 0, 
+                date: document.getElementById('date').value,
+                lessonNumber: parseInt(document.getElementById('lessonNumber').value),
+                className: document.getElementById('className').value,
+                subjectName: document.getElementById('subjectName').value,
+                missingTeacher: document.getElementById('missingTeacher').value,
+                substituteTeacher: document.getElementById('substituteTeacher').value,
+                room: document.getElementById('room').value
+            };
+
+            try {
+                let response;
+                if (editId) {
+                    response = await fetch(`${API_URL}/${editId}`, {
+                        method: 'PUT',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'X-Admin-Password': adminPassword
+                        },
+                        body: JSON.stringify(newSub)
+                    });
+                } else {
+                    response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'X-Admin-Password': adminPassword
+                        },
+                        body: JSON.stringify(newSub)
+                    });
+                }
+
+                if (response.ok) {
+                    resetForm();
+                    loadAdminData();
+                } else if (response.status === 401) {
+                    alert('❌ Невірний пароль адміністратора!'); 
+                } else {
+                    alert('Помилка збереження!');
+                }
+            } catch (error) {
+                alert('Помилка з\'єднання з сервером.');
+            }
+        });
+
+        // Видалення
+        async function deleteSubstitution(id) {
+            if (!confirm('Ти впевнений, що хочеш видалити цей запис?')) return;
+            try {
+                const response = await fetch(`${API_URL}/${id}`, { 
+                    method: 'DELETE',
+                    headers: { 
+                        'X-Admin-Password': adminPassword
+                    }
+                });
+                
+                if (response.ok) {
+                    loadAdminData();
+                } else if (response.status === 401) {
+                    alert('❌ Невірний пароль адміністратора!');
+                } else {
+                    alert('Помилка при видаленні.');
+                }
+            } catch (error) {
+                alert('Помилка мережі.');
+            }
+        }
+
+        // Якщо цикл завершився і пароль вірний (або нас ще не перекинуло на іншу сторінку) - завантажуємо дані
+        if (adminPassword === "2026") {
+            loadAdminData();
+        }
+    </script>
+</body>
+</html>

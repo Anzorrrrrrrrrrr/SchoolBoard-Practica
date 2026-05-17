@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дошка замін</title>
+    
+    <!-- Підключаємо наші стилі з папки css -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    
+<body>
+
+    <h1>Розклад замін</h1>
+
+    <table id="substitutionsTable">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Урок</th>
+                <th>Клас</th>
+                <th>Предмет</th>
+                <th>Відсутній вчитель</th>
+                <th>Заміна</th>
+                <th>Кабінет</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Дані будуть додаватися сюди автоматично -->
+        </tbody>
+    </table>
+    
+    <div id="noDataMessage" class="no-data" style="display: none;">
+        На сьогодні замін немає. Усі уроки за розкладом! 🎉
+    </div>
+
+    <script>
+        // УВАГА: Заміни порт 7041 на той, який у тебе зараз в адресному рядку Swagger!
+        const API_URL = 'https://localhost:7041/api/substitutions';
+
+
+
+        async function fetchSubstitutions() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Помилка мережі');
+                
+                const data = await response.json();
+                const tbody = document.querySelector('#substitutionsTable tbody');
+                const noDataMessage = document.getElementById('noDataMessage');
+                const table = document.getElementById('substitutionsTable');
+
+                tbody.innerHTML = ''; // Очищаємо таблицю перед оновленням
+
+                // Якщо замін немає, ховаємо таблицю і показуємо радісне повідомлення
+                if (data.length === 0) {
+                    table.style.display = 'none';
+                    noDataMessage.style.display = 'block';
+                    return;
+                }
+
+                // Якщо заміни є, показуємо таблицю
+                table.style.display = 'table';
+                noDataMessage.style.display = 'none';
+
+                // Малюємо рядки таблиці
+                data.forEach(sub => {
+
+                    const dateObj = new Date(sub.date);
+    const formattedDate = dateObj.toLocaleDateString('uk-UA');
+
+                    const row = `<tr>
+                        <td><strong>${formattedDate}</strong></td>
+                        <td><strong>${sub.lessonNumber}</strong></td>
+                        <td><strong>${sub.className}</strong></td>
+                        <td>${sub.subjectName}</td>
+                        <td class="missing">${sub.missingTeacher}</td>
+                        <td class="substitute">${sub.substituteTeacher}</td>
+                        <td><strong>${sub.room}</strong></td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+
+            } catch (error) {
+                console.error('Помилка завантаження даних:', error);
+            }
+        }
+
+        // 1. Запускаємо відразу при відкритті сторінки
+        fetchSubstitutions();
+
+        // 2. Налаштовуємо автоматичне оновлення кожні 15 секунд
+        setInterval(fetchSubstitutions, 15000);
+    </script>
+</body>
+</html>
